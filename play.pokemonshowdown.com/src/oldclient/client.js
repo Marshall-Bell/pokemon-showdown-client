@@ -332,6 +332,14 @@ function toId() {
 		},
 		challstr: '',
 		receiveChallstr: function (challstr) {
+			if (challstr && Config.draftTicket) {
+				// Draft Battle: the draft app vouches for us with a signed ticket
+				// (server/chat-plugins/draftbattle.ts); no login server involved.
+				this.challstr = challstr;
+				this.loaded = true;
+				app.send('/draftlogin ' + Config.draftTicket);
+				return;
+			}
 			if (challstr) {
 				/**
 				 * Rename the user based on the `sid` and `showdown_username` cookies.

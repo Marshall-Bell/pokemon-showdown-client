@@ -35,6 +35,15 @@
 				customcolors: {}
 			};
 			Config.defaultserver = Config.server;
+			// Draft Battle: ticket from the app arrives as #ticket=... ; keep it in memory
+			// and strip it from the address bar so it isn't copied around.
+			(function () {
+				var m = /[#&]ticket=([A-Za-z0-9_.-]+)/.exec(location.hash);
+				if (m) {
+					Config.draftTicket = m[1];
+					history.replaceState(null, '', location.pathname + location.search);
+				}
+			})();
 		</script>
 		<script>
 			function loadRemoteData(src) {

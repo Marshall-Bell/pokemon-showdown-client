@@ -519,6 +519,9 @@ Storage.initTestClient = function () {
 	Storage.whenAppLoaded(function (app) {
 		var get = $.get;
 		$.get = function (uri, data, callback, type) {
+			// Draft Battle has no login server; skip its requests instead of asking the
+			// player to copy-paste them (ladder ratings, usage stats...).
+			if (Config.noLoginServer) return;
 			if (type === 'html') {
 				uri += '&testclient';
 			}
@@ -541,6 +544,7 @@ Storage.initTestClient = function () {
 		};
 		var post = $.post;
 		$.post = function (uri, data, callback, type) {
+			if (Config.noLoginServer) return;
 			if (type === 'html') {
 				uri += '&testclient';
 			}
