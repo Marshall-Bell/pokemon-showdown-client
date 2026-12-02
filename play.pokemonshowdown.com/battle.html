@@ -27,9 +27,16 @@
 					users: 'pokemonshowdown.com/users',
 					teams: 'teams.pokemonshowdown.com'
 				},
-				// Our battle server: same host as this page, port 8000 (dev).
-				// Production (behind Caddy) is settled in Phase 0 step 5.
-				server: {id: 'draftbattle', host: location.hostname, port: 8000},
+				// Our battle server.
+				// Production: this page is served under /battle/ by the draft app and the battle
+				// server sits behind the same reverse proxy at /showdown, so use this page's own
+				// host, port and protocol. Dev (served at the root on :8080): Showdown on :8000.
+				server: location.pathname.indexOf('/battle/') === 0 ? {
+					id: 'draftbattle',
+					host: location.hostname,
+					port: location.port ? +location.port : (location.protocol === 'https:' ? 443 : 80),
+					https: location.protocol === 'https:'
+				} : {id: 'draftbattle', host: location.hostname, port: 8000},
 				// Guest names are sent straight to our server (see src/oldclient/client.js).
 				noLoginServer: true,
 				customcolors: {}
