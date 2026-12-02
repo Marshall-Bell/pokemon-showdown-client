@@ -286,7 +286,11 @@ function toId() {
 				return;
 			}
 
-			if (this.get('userid') !== userid) {
+			if (Config.noLoginServer) {
+				// Draft Battle: no login server; our battle server runs with
+				// `noguestsecurity` and accepts a plain /trn.
+				app.send('/trn ' + name);
+			} else if (this.get('userid') !== userid) {
 				var self = this;
 				$.post(this.getActionPHP(), {
 					act: 'getassertion',
