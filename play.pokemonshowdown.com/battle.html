@@ -43,6 +43,12 @@
 					Config.draftTicket = m[1];
 					history.replaceState(null, '', location.pathname + location.search);
 				}
+				// Spectating: #watch=<battle room id> joins that room as a guest viewer.
+				var w = /[#&]watch=(battle-[a-z0-9-]+)/.exec(location.hash);
+				if (w) {
+					Config.draftWatch = w[1];
+					history.replaceState(null, '', location.pathname + location.search);
+				}
 			})();
 		</script>
 		<script>

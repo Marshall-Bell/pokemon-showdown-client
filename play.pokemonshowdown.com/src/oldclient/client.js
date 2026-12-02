@@ -332,6 +332,13 @@ function toId() {
 		},
 		challstr: '',
 		receiveChallstr: function (challstr) {
+			if (challstr && Config.draftWatch) {
+				// Draft Battle spectator: no name needed, just open the battle room.
+				this.challstr = challstr;
+				this.loaded = true;
+				app.joinRoom(Config.draftWatch);
+				return;
+			}
 			if (challstr && Config.draftTicket) {
 				// Draft Battle: the draft app vouches for us with a signed ticket
 				// (server/chat-plugins/draftbattle.ts); no login server involved.
@@ -442,7 +449,8 @@ function toId() {
 				Storage.whenPrefsLoaded(function () {
 					Dex.loadTextData();
 					if (!Config.server.registered) {
-						app.send('/autojoin');
+						// Draft Battle (playing or watching): just the battle, no lobby chat.
+						if (!Config.draftTicket && !Config.draftWatch) app.send('/autojoin');
 						Backbone.history.start({ pushState: !Config.testclient });
 						return;
 					}
