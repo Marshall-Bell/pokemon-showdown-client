@@ -493,6 +493,10 @@ function toId() {
 			Storage.whenPrefsLoaded(function () {
 				Storage.prefs('bg', null);
 
+				// Draft Battle: start muted (battle audio is loud) until the player chooses;
+				// toggling the speaker icon saves their choice and is respected from then on.
+				if (Config.noLoginServer && Dex.prefs('mute') === undefined) Storage.prefs('mute', true);
+
 				var muted = Dex.prefs('mute');
 				BattleSound.setMute(muted);
 
