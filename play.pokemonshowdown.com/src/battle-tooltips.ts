@@ -948,6 +948,11 @@ export class BattleTooltips {
 				}
 			}
 
+			const fusion = clientPokemon?.draftFusion;
+			if (fusion) {
+				text += `<small>Fusion of ${BattleLog.escapeHTML(fusion.parents[0])} + ${BattleLog.escapeHTML(fusion.parents[1])}</small><br />`;
+			}
+
 			let types = serverPokemon?.terastallized ? [serverPokemon.teraType] : this.getPokemonTypes(pokemon);
 			let knownPokemon = serverPokemon || clientPokemon!;
 
@@ -2955,6 +2960,10 @@ export class BattleTooltips {
 				if (clientPokemon.baseAbility) {
 					abilityData.baseAbility = clientPokemon.baseAbility;
 				}
+			} else if (this.battle.tier.includes('Draft Battle')) {
+				// Draft Battle abilities come from the draft, not the species: only a fusion's
+				// parents' abilities are known (sent by the server).
+				abilityData.possibilities = clientPokemon.draftFusion?.abilities ?? [];
 			} else {
 				const speciesForme = clientPokemon.getSpeciesForme() || serverPokemon?.speciesForme || '';
 				const species = this.battle.dex.species.get(speciesForme);
@@ -3011,6 +3020,8 @@ export class BattleTooltips {
 				parenthetical = parenthetical ? parenthetical + TL`, ${next}` : next;
 			}
 			text = '<small>' + TL.label(TL`Ability`) + '</small>' + TL`?` + TL` (${parenthetical})`;
+		} else if (!text && isActive && !hidePossible && tier.includes('Draft Battle')) {
+			text = '<small>' + TL.label(TL`Ability`) + '</small>' + TL`?`;
 		}
 		// misbehaving ad (see 8c8b1175)
 		return text.replace(/Download/g, 'Down<!-- -->load');

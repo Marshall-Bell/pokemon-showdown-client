@@ -48,6 +48,8 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 	/** Draft Battle: base stats from the draft (server sends |-draftstats|) and the forme they belong to. */
 	draftBaseStats: Dex.StatsTable | null = null;
 	draftStatsForme = '';
+	/** Draft Battle fusion lobbies: the two parents and the abilities it may have (server sends |-draftfusion|). */
+	draftFusion: { parents: [string, string], abilities: string[] } | null = null;
 
 	/**
 	 * A string representing information extractable from textual
@@ -3270,6 +3272,19 @@ export class Battle {
 				const [hp, atk, def, spa, spd, spe] = (args[2] || '').split('/').map(Number);
 				poke.draftBaseStats = { hp, atk, def, spa, spd, spe };
 				poke.draftStatsForme = poke.getSpecies().name;
+			}
+			break;
+		}
+		case '-draftfusion' as any: {
+			// Draft Battle: what a fusion is made of (showdown/config/custom-formats.ts). Logged the first time it's seen.
+			const poke = this.getPokemon(args[1]);
+			if (poke) {
+				const first = !poke.draftFusion;
+				poke.draftFusion = { parents: [args[2], args[3]], abilities: (args[4] || '').split(', ').filter(Boolean) };
+				if (first) {
+					const esc = BattleLog.escapeHTML;
+					this.scene.log.addDiv?.('battle-history', `<small>${esc(poke.name)} is a fusion of <strong>${esc(args[2])}</strong> and <strong>${esc(args[3])}</strong>.</small>`);
+				}
 			}
 			break;
 		}
