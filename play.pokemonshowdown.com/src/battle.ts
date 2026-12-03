@@ -45,6 +45,9 @@ export type PPState = number | [number, number];
 export class Pokemon implements PokemonDetails, PokemonHealth {
 	name = '';
 	speciesForme = '';
+	/** Draft Battle: base stats from the draft (server sends |-draftstats|) and the forme they belong to. */
+	draftBaseStats: Dex.StatsTable | null = null;
+	draftStatsForme = '';
 
 	/**
 	 * A string representing information extractable from textual
@@ -578,7 +581,14 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 			(serverPokemon ? serverPokemon.speciesForme : this.speciesForme);
 	}
 	getSpecies(serverPokemon?: ServerPokemon) {
-		return this.side.battle.dex.species.get(this.getSpeciesForme(serverPokemon));
+		const species = this.side.battle.dex.species.get(this.getSpeciesForme(serverPokemon));
+		// Draft Battle: base stats changed by the draft apply to the forme they were sent for.
+		if (this.draftBaseStats && species.name === this.draftStatsForme) {
+			const baseStats = this.draftBaseStats;
+			const bst = baseStats.hp + baseStats.atk + baseStats.def + baseStats.spa + baseStats.spd + baseStats.spe;
+			return Object.assign(Object.create(Object.getPrototypeOf(species)), species, { baseStats, bst }) as typeof species;
+		}
+		return species;
 	}
 	getBaseSpecies() {
 		return this.side.battle.dex.species.get(this.speciesForme);
@@ -3251,6 +3261,16 @@ export class Battle {
 		}
 		case '-hint': case '-message': case '-candynamax': {
 			this.log(args, kwArgs);
+			break;
+		}
+		case '-draftstats' as any: {
+			// Draft Battle: base stats changed by the draft (showdown/config/custom-formats.ts).
+			const poke = this.getPokemon(args[1]);
+			if (poke) {
+				const [hp, atk, def, spa, spd, spe] = (args[2] || '').split('/').map(Number);
+				poke.draftBaseStats = { hp, atk, def, spa, spd, spe };
+				poke.draftStatsForme = poke.getSpecies().name;
+			}
 			break;
 		}
 		default: {
