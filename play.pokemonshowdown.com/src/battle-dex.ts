@@ -898,12 +898,9 @@ export const Dex = new class implements ModdedDex {
 		});
 		const cachebuster = Config.translationCachebuster ? `?${Config.translationCachebuster}` : '';
 		const textURL = Config.testclient ? `data/text/${lang}.js` : `${this.resourcePrefix}data/text/${lang}.js`;
+		// Draft Battle: no fallback to play.pokemonshowdown.com's copy (see battle.html); a language
+		// our build lacks keeps the English text.
 		let loading = loadScript(textURL + cachebuster);
-		if (Config.testclient) {
-			loading = loading.catch(() =>
-				loadScript(`https://play.pokemonshowdown.com/data/text/${lang}.js${cachebuster}`)
-			);
-		}
 		loading = loading.then(() => updateTranslatedNames(lang)).catch(() => {
 			delete this.loadedTextData[lang];
 			updateTranslatedNames(lang);

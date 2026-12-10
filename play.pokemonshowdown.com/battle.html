@@ -59,26 +59,21 @@
 			})();
 		</script>
 		<script>
-			function loadRemoteData(src) {
-				var scriptEl = document.createElement('script');
-				scriptEl.src = src.replace(/.*\/(data|js)\//g, 'https://play.pokemonshowdown.com/$1/');
-				document.head.appendChild(scriptEl);
+			// Draft Battle: every script comes from our own build and connects only to our server.
+			// Upstream's test client loaded Smogon's copy of a missing file (data that doesn't match
+			// our fork, and code from another site running beside our battle ticket) and let
+			// ?~~host:port pick any server. A missing file is reported instead.
+			function loadFailed(el) {
+				var file = el.getAttribute('src');
+				if (window.console) console.error('Draft Battle: could not load ' + file);
+				var msg = document.getElementById('loading-message');
+				if (!msg) return;
+				var line = document.createElement('strong');
+				line.textContent = 'Could not load ' + file + '. Reload the page to try again.';
+				msg.appendChild(document.createElement('br'));
+				msg.appendChild(line);
 			}
 			Config.testclient = true;
-			(function() {
-				if (location.search !== '') {
-					var m = /\?~~(([^:\/]*)(:[0-9]*)?)/.exec(location.search);
-					if (m) {
-						Config.server = {
-							id: m[1],
-							host: m[2],
-							port: (m[3] && parseInt(m[3].substr(1))) || 8000
-						};
-					} else {
-						alert('Unrecognised query string syntax: ' + location.search);
-					}
-				}
-			})();
 		</script>
 		<!--[if lte IE 8]><script>
 			Config.oldie = true;
@@ -131,14 +126,13 @@
 			window.exports = window;
 		</script>
 
-		<!-- fallback for if you've never done a full build -->
-		<script src="js/server/chat-formatter.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="js/battledata.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/text/en.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/pokedex-mini.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/pokedex-mini-bw.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/typechart.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="js/battle.js" onerror="alert('You must build the client with `node build` before using testclient.html')"></script>
+		<script src="js/server/chat-formatter.js" onerror="loadFailed(this)"></script>
+		<script src="js/battledata.js" onerror="loadFailed(this)"></script>
+		<script src="data/text/en.js" onerror="loadFailed(this)"></script>
+		<script src="data/pokedex-mini.js" onerror="loadFailed(this)"></script>
+		<script src="data/pokedex-mini-bw.js" onerror="loadFailed(this)"></script>
+		<script src="data/typechart.js" onerror="loadFailed(this)"></script>
+		<script src="js/battle.js" onerror="loadFailed(this)"></script>
 		<script src="js/lib/sockjs-1.4.0-nwjsfix.min.js"></script>
 		<script src="js/lib/color-thief.min.js"></script>
 
@@ -157,20 +151,20 @@
 		<script src="js/oldclient/client-battle.js"></script>
 		<script src="js/oldclient/client-rooms.js"></script>
 		<script src="js/oldclient/storage.js"></script>
-		<script src="data/graphics.js" onerror="loadRemoteData(this.src)"></script>
+		<script src="data/graphics.js" onerror="loadFailed(this)"></script>
 
-		<script src="data/pokedex.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/moves.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/items.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/abilities.js" onerror="loadRemoteData(this.src)"></script>
+		<script src="data/pokedex.js" onerror="loadFailed(this)"></script>
+		<script src="data/moves.js" onerror="loadFailed(this)"></script>
+		<script src="data/items.js" onerror="loadFailed(this)"></script>
+		<script src="data/abilities.js" onerror="loadFailed(this)"></script>
 
-		<script src="data/search-index.js" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/teambuilder-tables.js" onerror="loadRemoteData(this.src)"></script>
+		<script src="data/search-index.js" onerror="loadFailed(this)"></script>
+		<script src="data/teambuilder-tables.js" onerror="loadFailed(this)"></script>
 		<script src="js/battle-dex-search.js"></script>
 		<script src="js/oldclient/search.js"></script>
 
-		<script src="data/aliases.js" async="async" onerror="loadRemoteData(this.src)"></script>
-		<script src="data/commands.js" async="async" onerror="loadRemoteData(this.src)"></script>
+		<script src="data/aliases.js" async="async" onerror="loadFailed(this)"></script>
+		<script src="data/commands.js" async="async" onerror="loadFailed(this)"></script>
 
 		<script>
 			window.onload = () => {
