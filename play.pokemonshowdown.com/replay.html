@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Draft Battle replay</title>
+		<link rel="shortcut icon" href="favicon.ico" />
+		<link rel="stylesheet" href="style/battle.css" />
+		<link rel="stylesheet" href="style/utilichart.css" />
+		<link rel="stylesheet" href="style/font-awesome.css" />
+		<meta name="robots" content="noindex" />
+		<style>
+			/* Draft Battle: replay player, shown inside the app's /replay/ page. */
+			html, body { margin: 0; padding: 0; background: #fff; }
+			body { font: 10pt Verdana, sans-serif; }
+			#replay { position: relative; max-width: 1180px; min-height: 480px; margin: 0 auto; }
+			.battle { top: 0; left: 0; }
+			.battle-log { top: 0; right: 0; height: 460px; }
+			#controls { position: absolute; top: 370px; left: 6px; width: 628px; }
+			#controls .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+			#controls button, #controls select {
+				font: bold 9.5pt Verdana, sans-serif; color: #151515; background: #fff; cursor: pointer;
+				border: 2px solid #151515; border-radius: 99px; padding: 5px 13px;
+			}
+			#controls button:hover:not(:disabled) { background: #ffd83d; }
+			#controls button:disabled { opacity: .4; cursor: default; }
+			#controls #play { background: #151515; color: #fff; min-width: 100px; }
+			#controls #play:hover { background: #444; }
+			#message { padding: 2em; text-align: center; }
+			/* Phones: the field is scaled to the width (Battle's autoresize), the rest goes under it. */
+			@media (max-width: 899px) {
+				.battle, .battle-log, #controls { position: relative; top: auto; left: auto; right: auto; }
+				#controls { width: auto; margin: 10px 6px; }
+				.battle-log { height: 260px; }
+			}
+		</style>
+		<script>
+			// Same data and routes as battle.html, but nothing here connects to the battle server.
+			var Config = {
+				version: '0', bannedHosts: [], whitelist: [], customcolors: {}, testclient: true, noLoginServer: true,
+				routes: {
+					root: 'pokemonshowdown.com', client: 'play.pokemonshowdown.com', dex: 'dex.pokemonshowdown.com',
+					replays: 'replay.pokemonshowdown.com', users: 'pokemonshowdown.com/users', teams: 'teams.pokemonshowdown.com'
+				}
+			};
+			var exports = window;
+			var failed = '';
+			function loadFailed(el) { failed = failed || el.getAttribute('src'); }
+		</script>
+	</head>
+	<body>
+		<div id="message">Loading replay...</div>
+		<div id="replay" hidden>
+			<div class="battle"></div>
+			<div id="controls">
+				<div class="row">
+					<button id="play">Play</button>
+					<button id="prev">Previous turn</button>
+					<button id="next">Next turn</button>
+					<button id="start">Start</button>
+					<button id="end">End</button>
+				</div>
+				<div class="row">
+					<label>Turn <select id="turn"></select></label>
+					<label>Speed <select id="speed">
+						<option value="fast">Fast</option>
+						<option value="normal" selected>Normal</option>
+						<option value="slow">Slow</option>
+					</select></label>
+					<button id="sides">Switch sides</button>
+					<button id="sound">Sound: off</button>
+				</div>
+			</div>
+			<div class="battle-log" role="log"></div>
+		</div>
+
+		<script src="js/lib/jquery-2.2.4.min.js" onerror="loadFailed(this)"></script>
+		<script src="js/lib/html-css-sanitizer-minified.js" onerror="loadFailed(this)"></script>
+		<script src="js/battle-sound.js" onerror="loadFailed(this)"></script>
+		<script src="js/server/chat-formatter.js" onerror="loadFailed(this)"></script>
+		<script src="js/battledata.js" onerror="loadFailed(this)"></script>
+		<script src="data/text/en.js" onerror="loadFailed(this)"></script>
+		<script src="data/pokedex-mini.js" onerror="loadFailed(this)"></script>
+		<script src="data/pokedex-mini-bw.js" onerror="loadFailed(this)"></script>
+		<script src="data/typechart.js" onerror="loadFailed(this)"></script>
+		<script src="data/graphics.js" onerror="loadFailed(this)"></script>
+		<script src="data/pokedex.js" onerror="loadFailed(this)"></script>
+		<script src="data/moves.js" onerror="loadFailed(this)"></script>
+		<script src="data/items.js" onerror="loadFailed(this)"></script>
+		<script src="data/abilities.js" onerror="loadFailed(this)"></script>
+		<script src="js/battle.js" onerror="loadFailed(this)"></script>
+		<script src="js/battle-tooltips.js" onerror="loadFailed(this)"></script>
+		<script>
+			(function () {
+				var $id = function (id) { return document.getElementById(id); };
+				var battle = null, muted = true;
+				var SPEEDS = { fast: [50, 1], normal: [300, 1], slow: [500, 1000] };
+
+				function say(text) {
+					$id('message').textContent = text;
+					$id('message').hidden = false;
+					$id('replay').hidden = true;
+				}
+				function update() {
+					$id('play').textContent = battle.ended && battle.atQueueEnd ? 'Play again' : battle.paused ? 'Play' : 'Pause';
+					$id('prev').disabled = $id('start').disabled = battle.turn < 1;
+					$id('next').disabled = $id('end').disabled = battle.ended && battle.atQueueEnd;
+					var turn = String(Math.max(0, battle.turn));
+					if ($id('turn').value !== turn) $id('turn').value = turn;
+				}
+				function setSpeed(name) {
+					battle.messageFadeTime = SPEEDS[name][0];
+					battle.messageShownTime = SPEEDS[name][1];
+					battle.scene.updateAcceleration();
+				}
+
+				function start(log, side) {
+					$id('message').hidden = true;
+					$id('replay').hidden = false;
+					battle = new Battle({
+						id: '', $frame: $('.battle'), $logFrame: $('.battle-log'),
+						log: log.split('\n'), isReplay: true, paused: true, autoresize: true
+					});
+					window.battle = battle;
+					var turns = (log.match(/^\|turn\|\d+/gm) || []).length;
+					for (var i = 0; i <= turns; i++) $id('turn').add(new Option(i ? String(i) : 'Start', String(i)));
+					battle.setMute(muted);
+					if (side === 'p2') battle.switchViewpoint();
+					battle.subscribe(update);
+					// The turn also moves on without a state change (playing, seeking).
+					setInterval(update, 250);
+					update();
+
+					$id('play').onclick = function () {
+						if (battle.ended && battle.atQueueEnd) { battle.reset(); battle.play(); }
+						else if (battle.paused) battle.play();
+						else battle.pause();
+						update();
+					};
+					$id('prev').onclick = function () { battle.seekBy(-1); };
+					$id('next').onclick = function () { battle.seekBy(1); };
+					$id('start').onclick = function () { battle.reset(); };
+					$id('end').onclick = function () { battle.seekTurn(Infinity); };
+					$id('turn').onchange = function () { battle.seekTurn(Number(this.value)); };
+					$id('speed').onchange = function () { setSpeed(this.value); };
+					$id('sides').onclick = function () { battle.switchViewpoint(); };
+					$id('sound').onclick = function () {
+						muted = !muted;
+						battle.setMute(muted);
+						this.textContent = 'Sound: ' + (muted ? 'off' : 'on');
+					};
+				}
+
+				// The log comes from the page this frame sits in, which knows who may see it. Only our
+				// own site may send one (in development the app runs on another port of the same host).
+				window.addEventListener('message', function (e) {
+					if (battle || e.source !== window.parent || !e.data || e.data.type !== 'draft-replay' || typeof e.data.log !== 'string') return;
+					var host = '';
+					try { host = new URL(e.origin).hostname; } catch (err) {}
+					if (host !== location.hostname) return;
+					start(e.data.log, e.data.side);
+				});
+				window.addEventListener('load', function () {
+					if (failed) return say('Could not load ' + failed + '. Reload the page to try again.');
+					if (window.parent === window) return say('Open replays from the Draft Battle site.');
+					window.parent.postMessage({ type: 'draft-replay-ready' }, '*');
+				});
+			})();
+		</script>
+	</body>
+</html>
